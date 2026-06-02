@@ -33,7 +33,7 @@ function isAuthorized(req, res) {
 app.get("/", (req, res) => {
 	res.json({
 		ok: true,
-		message: "XOCIETY Donation Backup API Online"
+		message: "XOCIETY Backup API Online"
 	});
 });
 
@@ -43,8 +43,6 @@ app.get("/health", (req, res) => {
 		time: new Date().toISOString()
 	});
 });
-
-
 
 /*
 |--------------------------------------------------------------------------
@@ -57,9 +55,7 @@ app.post("/backup/donation", async (req, res) => {
 
 	try {
 		const sourceGame = req.body.sourceGame || "Unknown";
-		const rows = Array.isArray(req.body.data)
-			? req.body.data
-			: [];
+		const rows = Array.isArray(req.body.data) ? req.body.data : [];
 
 		const payload = rows
 			.map(row => ({
@@ -95,7 +91,6 @@ app.post("/backup/donation", async (req, res) => {
 			ok: true,
 			imported: payload.length
 		});
-
 	} catch (err) {
 		res.status(500).json({
 			ok: false,
@@ -107,24 +102,44 @@ app.post("/backup/donation", async (req, res) => {
 app.get("/donation/all", async (req, res) => {
 	if (!isAuthorized(req, res)) return;
 
-	const { data, error } = await supabase
-		.from("donations")
-		.select("*")
-		.order("total_donated", {
-			ascending: false
-		});
+	try {
+		let allData = [];
+		let from = 0;
+		const size = 1000;
 
-	if (error) {
-		return res.status(500).json({
+		while (true) {
+			const to = from + size - 1;
+
+			const { data, error } = await supabase
+				.from("donations")
+				.select("*")
+				.order("total_donated", { ascending: false })
+				.range(from, to);
+
+			if (error) {
+				return res.status(500).json({
+					ok: false,
+					error: error.message
+				});
+			}
+
+			if (!data || data.length === 0) break;
+
+			allData = allData.concat(data);
+
+			if (data.length < size) break;
+
+			from += size;
+		}
+
+		res.json(allData);
+	} catch (err) {
+		res.status(500).json({
 			ok: false,
-			error: error.message
+			error: err.message
 		});
 	}
-
-	res.json(data || []);
 });
-
-
 
 /*
 |--------------------------------------------------------------------------
@@ -137,10 +152,7 @@ app.post("/backup/roles", async (req, res) => {
 
 	try {
 		const sourceGame = req.body.sourceGame || "Unknown";
-
-		const rows = Array.isArray(req.body.data)
-			? req.body.data
-			: [];
+		const rows = Array.isArray(req.body.data) ? req.body.data : [];
 
 		const payload = rows
 			.map(row => ({
@@ -176,7 +188,6 @@ app.post("/backup/roles", async (req, res) => {
 			ok: true,
 			imported: payload.length
 		});
-
 	} catch (err) {
 		res.status(500).json({
 			ok: false,
@@ -188,24 +199,44 @@ app.post("/backup/roles", async (req, res) => {
 app.get("/roles/all", async (req, res) => {
 	if (!isAuthorized(req, res)) return;
 
-	const { data, error } = await supabase
-		.from("role_grants")
-		.select("*")
-		.order("updated_at", {
-			ascending: false
-		});
+	try {
+		let allData = [];
+		let from = 0;
+		const size = 1000;
 
-	if (error) {
-		return res.status(500).json({
+		while (true) {
+			const to = from + size - 1;
+
+			const { data, error } = await supabase
+				.from("role_grants")
+				.select("*")
+				.order("updated_at", { ascending: false })
+				.range(from, to);
+
+			if (error) {
+				return res.status(500).json({
+					ok: false,
+					error: error.message
+				});
+			}
+
+			if (!data || data.length === 0) break;
+
+			allData = allData.concat(data);
+
+			if (data.length < size) break;
+
+			from += size;
+		}
+
+		res.json(allData);
+	} catch (err) {
+		res.status(500).json({
 			ok: false,
-			error: error.message
+			error: err.message
 		});
 	}
-
-	res.json(data || []);
 });
-
-
 
 /*
 |--------------------------------------------------------------------------
@@ -214,7 +245,5 @@ app.get("/roles/all", async (req, res) => {
 */
 
 app.listen(PORT, () => {
-	console.log(
-		`XOCIETY Backup API running on port ${PORT}`
-	);
+	console.log(`XOCIETY Backup API running on port ${PORT}`);
 });
