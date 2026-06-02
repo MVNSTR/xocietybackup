@@ -1,0 +1,14 @@
+{
+  "name": "xociety-donation-backup",
+  "version": "1.0.0",
+  "description": "XOCIETY Roblox donation backup API using Railway and Supabase",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "latest",
+    "cors": "latest",
+    "express": "latest"
+  }
+}
